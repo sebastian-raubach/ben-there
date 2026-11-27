@@ -1,0 +1,11 @@
+{
+  "appName": "BenThere",
+  "formLabelLatitude": "Breitengrad",
+  "formLabelLongitude": "Höhengrad",
+  "pageHomeLogoWelcome": "Dein Reiseführer für die schottischen Berge",
+  "pageHomeUserPositionTitle": "Wo soll es los gehen?",
+  "pageHomeUserPositionSubtitle": "Wähle den Startpunkt des nächsten Abenteuers aus.",
+  "pageHomeRankedHillsTitle": "Berge aufgelistet nach Fahrdauer",
+  "pageHomeRankedHillsSubtitle": "Über Hügel fahren, um die genaue Dauer ab dem Start anzuzeigen.",
+  "pageFooterVersion": "Version {version}"
+}

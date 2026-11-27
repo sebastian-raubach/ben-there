@@ -1,0 +1,11 @@
+{
+  "appName": "BenThere",
+  "formLabelLatitude": "Latitude",
+  "formLabelLongitude": "Longitude",
+  "pageHomeLogoWelcome": "Your guide to the Scottish hills",
+  "pageHomeUserPositionTitle": "Where do you want to start?",
+  "pageHomeUserPositionSubtitle": "Select you starting point for your next adventure.",
+  "pageHomeRankedHillsTitle": "Hills ranked by driving duration",
+  "pageHomeRankedHillsSubtitle": "Hover over hills to see the exact duration from the start.",
+  "pageFooterVersion": "Version {version}"
+}
