@@ -41,3 +41,9 @@ bin/
 
 ### Mac OS ###
 .DS_Store
+
+# Custom ignores
+/gradle.properties
+/config.properties
+**/test.properties
+/*.jar
