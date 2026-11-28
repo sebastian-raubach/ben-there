@@ -91,6 +91,8 @@ public class Database
 		Database.username = username;
 		Database.password = password;
 
+		Logger.getLogger("").info("Attempting database init: " + databaseServer + " " + databaseName);
+
 		try
 		{
 			// The newInstance() call is a work around for some
