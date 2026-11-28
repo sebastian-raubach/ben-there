@@ -23,6 +23,7 @@ import baz.raubach.benthere.util.StringUtils;
 import java.io.*;
 import java.net.URL;
 import java.util.*;
+import java.util.logging.Logger;
 
 /**
  * {@link PropertyWatcher} is a wrapper around {@link Properties} to readAll properties.
@@ -96,6 +97,8 @@ public class PropertyWatcher
 
 	public static void loadProperties(boolean checkAndInit)
 	{
+		Logger.getLogger("").info("Loading properties from " + config.getName());
+
 		try (FileInputStream stream = new FileInputStream(config))
 		{
 			properties.load(stream);
