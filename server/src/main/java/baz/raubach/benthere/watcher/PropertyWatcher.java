@@ -97,7 +97,7 @@ public class PropertyWatcher
 
 	public static void loadProperties(boolean checkAndInit)
 	{
-		Logger.getLogger("").info("Loading properties from " + config.getName());
+		Logger.getLogger("").info("Loading properties from " + config.getAbsolutePath());
 
 		try (FileInputStream stream = new FileInputStream(config))
 		{
