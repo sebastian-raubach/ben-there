@@ -23,7 +23,7 @@ RUN rm -f .env && \
 RUN apk add --no-cache openjdk21 && \
     wget https://services.gradle.org/distributions/gradle-8.8-bin.zip -P /tmp/ && \
     unzip /tmp/gradle-8.8-bin.zip -d /opt/ && \
-    echo "config.folder=/data/ben-there" > /opt/ben-there/server/config.properties && \
+    echo "data.directory.external=/data/ben-there" >> /opt/ben-there/server/config.properties && \
     echo "project.name=ben-there" >> /opt/ben-there/server/gradle.properties && \
     /opt/gradle-8.8/bin/gradle -p /opt/ben-there/server war
 
