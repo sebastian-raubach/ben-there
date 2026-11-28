@@ -66,6 +66,7 @@ public class PropertyWatcher
 
 					// Then check if there's another version in the external data directory
 					String path = get(ServerProperty.DATA_DIRECTORY_EXTERNAL);
+					Logger.getLogger("").info("Attempting to load properties from folder " + path);
 					if (path != null)
 					{
 						File folder = new File(path);
@@ -73,6 +74,7 @@ public class PropertyWatcher
 						{
 							File potential = new File(folder, PROPERTIES_FILE);
 
+							Logger.getLogger("").info("Attempting to load properties from file " + potential);
 							if (potential.exists() && potential.isFile())
 							{
 								// Use it
@@ -102,6 +104,7 @@ public class PropertyWatcher
 		try (FileInputStream stream = new FileInputStream(config))
 		{
 			properties.load(stream);
+			Logger.getLogger("").info("Properties file content: " + properties.toString());
 		}
 		catch (IOException | NullPointerException e)
 		{
