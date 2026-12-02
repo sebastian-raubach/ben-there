@@ -32,15 +32,20 @@
             <v-card-title>{{ $t('pageHomeRankedHillsTitle') }}</v-card-title>
             <v-card-subtitle>{{ $t('pageHomeRankedHillsSubtitle') }}</v-card-subtitle>
             <v-card-text>
-              <v-btn-toggle v-model="selectedHillTypes" variant="tonal" multiple mandatory color="primary">
-                <v-btn
+              <v-chip-group column v-model="selectedHillTypes" variant="elevated" multiple mandatory color="primary">
+                <v-chip
                   v-for="hillType in allHillTypes"
                   :value="hillType.title"
                   :prepend-icon="hillType.icon"
                   :text="hillType.title"
+                  :color="hillType.color"
                   @dblclick.stop="selectOnly(hillType.title)"
-                />
-              </v-btn-toggle>
+                >
+                  <template #append>
+                    <v-avatar variant="tonal" end :text="`${hillType.count}`" />
+                  </template>
+                </v-chip>
+              </v-chip-group>
             </v-card-text>
             <MapComponent
               v-if="visibleHills && visibleHills.length > 0 && isFlipped"
@@ -116,12 +121,18 @@
           longitude: userPosition.value.lng ?? 0,
         }
       }).then(table => {
+        const counts: Record<string, number> = {}
+
         const copy = JSON.parse(JSON.stringify(hills.value)) as ViewHill[]
         copy.forEach((h, i) => {
+          counts[h.types[0]] = (counts[h.types[0]] ?? 0) + 1
           h.distance = table.distances[0][i] ?? 0
           h.duration = table.durations[0][i] ?? 0
         })
         hills.value = copy
+        Object.keys(counts).forEach(key => {
+          hillConfigs[key].count = counts[key]
+        })
         flip()
 
         nextTick(() => {

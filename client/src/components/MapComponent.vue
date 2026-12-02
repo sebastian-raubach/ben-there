@@ -1,7 +1,17 @@
 <template>
   <div :class="`location-map map map-mode-${mode}`" :style="{ height }">
     <div ref="mapElement" class="location-map__inner" />
+
+    <!-- Rendered into the Leaflet popup whenever one is open -->
+    <Teleport v-if="activePeak" :to="popupEl">
+      <div class="d-flex flex-column ga-1 pa-2">
+        <div v-if="mode === 'distance'">{{ activePeak.duration ? `${activePeak.hillName} · ${hillConfigs[activePeak.types[0]]?.title ?? ''} · ${formatSecondsToHHMM(activePeak.duration)} hours` : activePeak.hillName }}</div>
+        <div v-else>{{ activePeak.elevation ? `${activePeak.hillName} · ${hillConfigs[activePeak.types[0]]?.title ?? ''} · ${Math.round(activePeak.elevation)} m` : activePeak.hillName }}</div>
+        <v-btn size="small" variant="tonal" target="_blank" :href="activePeak.url" text="Walkhighland route" />
+      </div>
+    </Teleport>
   </div>
+  
 </template>
 
 <script setup lang="ts">
@@ -37,7 +47,11 @@
     mode: 'locator',
   })
 
+  // Detached element Leaflet will use as popup content
+  const popupEl = document.createElement('div')
   const mapElement = useTemplateRef('mapElement')
+
+  const activePeak = ref<ViewHill>()
 
   const store = useCoreStore()
 
@@ -48,6 +62,12 @@
   let map: Map
   let pulseIcon: L.DivIcon
   let routeLayerGroup: L.LayerGroup | null = null
+  const popup = L.popup({
+    className: 'peak-map__peak-popup',
+    closeButton: true,
+    offset: [0, 14],
+  })
+  popup.setContent(popupEl)
 
   const selectedLocation = defineModel<LatLng>()
 
@@ -271,13 +291,9 @@
       let label: string
 
       if (compProps.mode === 'distance') {
-        label = peak.duration
-          ? `${peak.hillName} · ${hillConfigs[peak.types[0]]?.title ?? ''} · ${formatSecondsToHHMM(peak.duration)} hours`
-          : peak.hillName
+        label = peak.duration ? `${peak.hillName} · ${hillConfigs[peak.types[0]]?.title ?? ''} · ${formatSecondsToHHMM(peak.duration)} hours` : peak.hillName
       } else {
-        label = peak.elevation
-          ? `${peak.hillName} · ${hillConfigs[peak.types[0]]?.title ?? ''} · ${Math.round(peak.elevation)} m`
-          : peak.hillName
+        label = peak.elevation ? `${peak.hillName} · ${hillConfigs[peak.types[0]]?.title ?? ''} · ${Math.round(peak.elevation)} m` : peak.hillName
       }
 
       marker.bindTooltip(label, {
@@ -287,7 +303,16 @@
         opacity: 1,
       })
 
-      marker.on('click', () => emit('hill-clicked', peak))
+      marker.on('click', async () => {
+        emit('hill-clicked', peak)
+
+        activePeak.value = peak
+        popup.setLatLng([peak.latitude, peak.longitude]).openOn(map)
+        // Vue renders the teleported content on the next tick, so
+        // re-measure the popup so it sizes and positions correctly
+        await nextTick()
+        popup.update()
+      })
 
       bounds.extend([peak.latitude, peak.longitude])
 
@@ -295,6 +320,10 @@
     }
 
     map.fitBounds(bounds, { padding: [40, 40] })
+
+    map.on('popupclose', () => {
+      activePeak.value = undefined
+    })
   }
 
   function clearRoute() {
@@ -455,6 +484,49 @@
 }
 :global(.peak-map__peak-tooltip::before) {
   display: none !important;
+}
+/* Popup container */
+:global(.peak-map__peak-popup .leaflet-popup-content-wrapper) {
+  background: rgba(255, 255, 255, 0.92) !important;
+  backdrop-filter: blur(4px);
+  border: none !important;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.14) !important;
+  border-radius: 14px !important;
+  padding: 0 !important;
+  color: #1e2733;
+}
+
+/* Content */
+:global(.peak-map__peak-popup .leaflet-popup-content) {
+  margin: 10px 14px !important;
+  font-size: 12px !important;
+  font-weight: 500;
+  line-height: 1.4;
+  color: #1e2733;
+}
+
+/* Tip (the little arrow) - same translucent look */
+:global(.peak-map__peak-popup .leaflet-popup-tip) {
+  display: none;
+  /* background: rgba(255, 255, 255, 0.92) !important;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.14) !important; */
+}
+
+/* Close button */
+:global(.peak-map__peak-popup a.leaflet-popup-close-button) {
+  top: 16px !important;
+  right: 6px !important;
+  width: 18px !important;
+  height: 18px !important;
+  font-size: 14px !important;
+  line-height: 18px !important;
+  color: #64748b !important;
+  border-radius: 50%;
+  transition: background 0.15s, color 0.15s;
+}
+:global(.peak-map__peak-popup a.leaflet-popup-close-button:hover) {
+  background: rgba(15, 23, 42, 0.06);
+  color: #1e2733 !important;
 }
 </style>
 
