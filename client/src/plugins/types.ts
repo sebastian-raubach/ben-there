@@ -8,7 +8,7 @@ export interface HillConfig {
   description: string
 }
 
-const hillConfigs: { [key: string]: HillConfig } = {}
+const hillConfigs: Record<string, HillConfig> = {}
 hillConfigs['Munro'] = {
   title: 'Munro',
   color: '#bd0026',

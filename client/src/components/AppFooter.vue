@@ -2,6 +2,7 @@
   <v-footer
     height="40"
     color="background"
+    absolute
     class="d-flex justify-space-between"
   >
     <div class="text-body-small text-disabled">

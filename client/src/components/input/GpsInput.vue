@@ -1,6 +1,6 @@
 <template>
   <div>
-    <div class="d-flex ga-3 align-center" v-if="model">
+    <div class="d-flex ga-3 align-center flex-wrap" v-if="model">
       <v-number-input
         v-model="model.lat"
         class="flex-grow-1"
@@ -10,7 +10,9 @@
         :label="$t('formLabelLatitude')"
       />
 
-      <v-btn :icon="mdiMapMarker" @click="setGps" v-if="supportsGps" />
+      <UseGeolocation v-slot="{ coords: { latitude, longitude }, isSupported }">
+        <v-btn :icon="mdiMapMarker" @click="setGps(latitude, longitude)" v-if="isSupported" />
+      </UseGeolocation>
 
       <v-number-input
         v-model="model.lng"
@@ -21,13 +23,15 @@
         :label="$t('formLabelLongitude')"
       />
     </div>
-    <MapComponent @location-selected="setCenter" />
+    <MapComponent class="mt-5" v-model="model" height="500px" />
   </div>
 </template>
 
 <script setup lang="ts">
   import type { LatLng } from '@/plugins/types/base'
+  import { isValidLatLng } from '@/plugins/util'
   import { mdiMapMarker } from '@mdi/js'
+  import { UseGeolocation } from '@vueuse/components'
 
   const model = defineModel<LatLng>({
     default: () => {
@@ -39,32 +43,19 @@
     }
   })
 
-  const loading = defineModel<boolean>('loading', {
-    default: false,
-  })
-
-  const supportsGps = computed(() => navigator.geolocation !== undefined && navigator.geolocation !== null)
-
-  function setCenter (latLng: LatLng) {
-    model.value = {
-      lat: latLng.lat,
-      lng: latLng.lng,
-      valid: true,
+  function setGps (lat: number, lng: number) {
+    if (isFinite(lat) && isFinite(lng)) {
+      model.value = {
+        lat: lat,
+        lng: lng,
+        valid: true,
+      }
     }
   }
 
-  function setGps () {
-    loading.value = true
-    navigator.geolocation.getCurrentPosition(geolocation => {
-      console.log(model.value, geolocation.coords)
-      if (model.value && geolocation && geolocation.coords) {
-        model.value = {
-          lat: geolocation.coords.latitude,
-          lng: geolocation.coords.longitude,
-          valid: true,
-        }
-        loading.value = false
-      }
-    }, null, { timeout: 5000 })
-  }
+  watch([() => model.value.lat, () => model.value.lng], async ([newLat, newLng]) => {
+    if (newLat !== undefined && newLng !== undefined && isValidLatLng(newLat, newLng)) {
+      model.value.valid = true
+    }
+  })
 </script>

@@ -1,19 +1,7 @@
 <template>
   <v-app>
     <v-app-bar absolute color="background" elevation="0">
-      <!-- <v-img
-        class="ms-4"
-        style="cursor: pointer" @click="$router.push('/')"
-        src="/img/logo.svg"
-        max-height="40"
-        max-width="40"
-        contain
-      />
-
-      <v-app-bar-title :text="$t('appName')" /> -->
-
       <v-spacer />
-
       <v-menu>
           <template #activator="{ props }">
             <v-btn v-bind="props" :icon="mdiTranslate" />
@@ -51,12 +39,12 @@
       </v-menu>
     </v-app-bar>
 
-    <v-main>
-      <div class="h-100">
-        <router-view :key="$route.path" class="h-100" />
-
-        <AppFooter />
+    <v-main class="d-flex flex-column">
+      <div class="flex-grow-1 d-flex flex-column">
+        <router-view :key="$route.path" class="flex-grow-1" />
       </div>
+
+      <AppFooter />
     </v-main>
 
   </v-app>

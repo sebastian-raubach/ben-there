@@ -1,16 +1,16 @@
 <template>
-  <v-container class="fill-height d-flex align-center justify-center">
-    <v-responsive class="align-centerfill-height mx-auto flex-grow-0" width="min(100%, 900px)">
-      <v-img class="mb-4" height="150" id="logo" src="/img/logo.svg" />
+  <v-container class="fill-height d-flex align-center justify-center" :fluid="isFlipped">
+    <div class="align-center fill-height flex-grow-1 d-flex flex-column">
+      <v-img class="mb-4" height="150" width="150" id="logo" src="/img/logo.svg" />
 
       <div class="text-center">
-        <div class="text-body-medium font-weight-light mb-n1">{{ $t('pageHomeLogoWelcome') }}</div>
         <h1 class="text-display-large font-weight-bold title ma-0">BenThere</h1>
+        <div class="text-body-medium font-weight-light mb-n1">{{ $t('pageHomeLogoWelcome') }}</div>
       </div>
 
       <div class="py-4" />
 
-      <FlipContainer variant="tonal" direction="horizontal">
+      <FlipContainer class="flex-grow-1 d-flex flex-column" variant="tonal" direction="horizontal" v-model="isFlipped">
         <template #front="{ flip, setLoading }">
           <v-card-title>{{ $t('pageHomeUserPositionTitle') }}</v-card-title>
           <v-card-subtitle>{{ $t('pageHomeUserPositionSubtitle') }}</v-card-subtitle>
@@ -18,7 +18,6 @@
             <div class="text-body-large">
               <GpsInput
                 v-model="userPosition"
-                v-model:loading="userPositionLoading"
               />
             </div>
           </v-card-text>
@@ -29,39 +28,83 @@
         </template>
 
         <template #back="{ flip, setLoading }">
-          <v-card-title>{{ $t('pageHomeRankedHillsTitle') }}</v-card-title>
-          <v-card-subtitle>{{ $t('pageHomeRankedHillsSubtitle') }}</v-card-subtitle>
-          <MapComponent
-            v-if="hills && hills.length > 0"
-            :hills="hills"
-            :start="userPosition"
-            :mode="hasDistance ? 'distance' : 'hills'"
-            @hill-clicked="getRoute"
-            :route="currentRoute"
-          />
-          <v-card-actions>
-            <v-spacer />
-            <v-btn color="primary" variant="elevated" @click="flip(); setLoading(false);">Go back</v-btn>
-          </v-card-actions>
+          <div class="d-flex flex-column flex-grow-1">
+            <v-card-title>{{ $t('pageHomeRankedHillsTitle') }}</v-card-title>
+            <v-card-subtitle>{{ $t('pageHomeRankedHillsSubtitle') }}</v-card-subtitle>
+            <v-card-text>
+              <v-btn-toggle v-model="selectedHillTypes" variant="tonal" multiple mandatory color="primary">
+                <v-btn
+                  v-for="hillType in allHillTypes"
+                  :value="hillType.title"
+                  :prepend-icon="hillType.icon"
+                  :text="hillType.title"
+                  @dblclick.stop="selectOnly(hillType.title)"
+                />
+              </v-btn-toggle>
+            </v-card-text>
+            <MapComponent
+              v-if="visibleHills && visibleHills.length > 0 && isFlipped"
+              class="flex-grow-1"
+              :hills="visibleHills"
+              v-model="userPosition"
+              :mode="hasDistance ? 'distance' : 'hills'"
+              @hill-clicked="getRoute"
+              @deselect-route="resetRoute"
+              :route="currentRoute"
+              ref="backMap"
+              height="85vh"
+            />
+            <v-card-actions>
+              <v-spacer />
+              <v-btn color="primary" variant="elevated" @click="flip(); setLoading(false);">Go back</v-btn>
+            </v-card-actions>
+          </div>
         </template>
       </FlipContainer>
-    </v-responsive>
+    </div>
   </v-container>
 </template>
 
 <script lang="ts" setup>
   import { apiPostHillDistances, apiPostHills, apiPostRoute } from '@/plugins/api'
+  import { hillConfigs } from '@/plugins/types'
   import type { LatLng } from '@/plugins/types/base'
   import type { RouteResponse, ViewHill } from '@/plugins/types/ben-there'
-  import { useI18n } from 'vue-i18n'
 
-  const { t } = useI18n()
-
-  const userPosition = ref<LatLng>()
-  const userPositionLoading = ref<boolean>(false)
+  const userPosition = ref<LatLng>({
+    lat: 0,
+    lng: 0,
+    valid: false,
+  })
   const hills = ref<ViewHill[]>([])
   const currentRoute = ref<RouteResponse>()
   const hasDistance = ref(false)
+  const isFlipped = ref(false)
+  const backMap = useTemplateRef('backMap')
+
+  const selectedHillTypes = ref<string[]>([])
+
+  const visibleHills = computed(() => {
+    return (hills.value ?? []).filter(h => selectedHillTypes.value.includes(h.types[0]))
+  })
+
+  const allHillTypes = computed(() => Object.values(hillConfigs))
+  watch(allHillTypes, async newValue => {
+    selectedHillTypes.value = (newValue ?? []).map(ht => ht.title)
+  }, { immediate: true })
+
+  watch(isFlipped, async newValue => {
+    if (newValue) {
+      nextTick(() => {
+        backMap.value?.invalidateSize()
+        window.scrollTo(0, document.body.scrollHeight)
+      })
+    }
+  })
+
+  function selectOnly (value: string) {
+    selectedHillTypes.value = [value]
+  }
 
   function getHills (flip: () => void, setLoading: (loading: boolean) => void) {
     if (hills.value && userPosition.value) {
@@ -86,6 +129,10 @@
         })
       }).finally(() => setLoading(false))
     }
+  }
+
+  function resetRoute () {
+    currentRoute.value = undefined
   }
 
   function getRoute (hill: ViewHill) {

@@ -1,11 +1,11 @@
 <template>
-  <div :class="`location-map map mt-5 map-mode-${mode}`">
+  <div :class="`location-map map map-mode-${mode}`" :style="{ height }">
     <div ref="mapElement" class="location-map__inner" />
   </div>
 </template>
 
 <script setup lang="ts">
-  import L, { type TileLayer, type Map, Marker, type LatLngExpression, type MarkerOptions } from 'leaflet'
+  import L, { type TileLayer, type Map, Marker, type LatLngExpression } from 'leaflet'
   import 'leaflet/dist/leaflet.css'
   import iconRetinaUrl from 'leaflet/dist/images/marker-icon-2x.png'
   import iconUrl from 'leaflet/dist/images/marker-icon.png'
@@ -15,9 +15,9 @@
   import { LocateControl } from 'leaflet.locatecontrol'
 
   import type { LatLng } from '@/plugins/types/base'
-  import type { Route, RouteResponse, ViewHill } from '@/plugins/types/ben-there'
+  import type { RouteResponse, ViewHill } from '@/plugins/types/ben-there'
   import { hillConfigs } from '@/plugins/types'
-  import { createMultiColorGradient, GRADIENT_VIRIDIS } from '@/plugins/color'
+  import { createMultiColorGradient, getVuetifyColor, GRADIENT_VIRIDIS } from '@/plugins/color'
 
   // Set the leaflet marker icon
   // @ts-ignore
@@ -31,8 +31,8 @@
   const compProps = withDefaults(defineProps<{
     mode?: 'locator' | 'hills' | 'distance' | 'route',
     hills?: ViewHill[],
-    start?: LatLng,
     route?: RouteResponse,
+    height: string
   }>(), {
     mode: 'locator',
   })
@@ -49,7 +49,7 @@
   let pulseIcon: L.DivIcon
   let routeLayerGroup: L.LayerGroup | null = null
 
-  const selectedLocation = ref<LatLng>()
+  const selectedLocation = defineModel<LatLng>()
 
   const PeakMarker = L.CircleMarker.extend({
     options: {
@@ -177,7 +177,9 @@
           lat: latLng.lat,
           lng: latLng.lng,
         }
-        emit('location-selected', selectedLocation.value)
+        // emit('location-selected', selectedLocation.value)
+      } else if (!e.propagatedFrom) {
+        emit('deselect-route')
       }
     })
 
@@ -215,10 +217,7 @@
 
     selectionMarker?.remove()
 
-    if (compProps.start) {
-      selectionMarker = new L.Marker([compProps.start.lat ?? 0, compProps.start.lng ?? 0], { icon: pulseIcon, interactive: false })
-      selectionMarker.addTo(map)
-    }
+    addCurrentPosition(selectedLocation.value)
 
     if (!layerGroup) {
       layerGroup = L.layerGroup().addTo(map)
@@ -323,7 +322,7 @@
     // @ts-expect-error
     const routeLayer = L.geoJSON(primaryRoute.geometry, {
       style: {
-        color: '#2563eb',
+        color: getVuetifyColor('secondary'),
         weight: 5,
         opacity: 0.85,
       },
@@ -333,16 +332,18 @@
     map.fitBounds(routeLayer.getBounds(), { padding: [40, 40] })
   }
 
-  watch(selectedLocation, async newValue => {
+  function addCurrentPosition (latLng: LatLng | undefined) {
     if (selectionMarker) {
       selectionMarker.remove()
     }
 
-    if (newValue) {
-      selectionMarker = new L.Marker([newValue.lat ?? 0, newValue.lng ?? 0], { icon: pulseIcon, interactive: false })
+    if (latLng) {
+      selectionMarker = new L.Marker([latLng.lat ?? 0, latLng.lng ?? 0], { icon: pulseIcon, interactive: false })
       selectionMarker.addTo(map)
     }
-  })
+  }
+
+  watch(selectedLocation, async newValue => addCurrentPosition(newValue), { deep: true })
 
   watch(() => compProps.route, async newValue => {
     clearRoute()
@@ -376,13 +377,13 @@
     invalidateSize,
   })
 
-  const emit = defineEmits(['location-selected', 'hill-clicked'])
+  const emit = defineEmits(['location-selected', 'hill-clicked', 'deselect-route'])
 </script>
 
 <style scoped>
 .map {
   min-height: 500px;
-  max-height: 50vh;
+  /* max-height: 50vh; */
 }
 
 .location-map__inner {

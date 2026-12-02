@@ -20,7 +20,9 @@ const props = withDefaults(
   },
 )
 
-const isFlipped = ref(false)
+const isFlipped = defineModel<boolean>({
+  default: false,
+})
 const showBackInFlow = ref(false)
 const innerHeight = ref<number | undefined>(undefined)
 const localFrontLoading = ref<LoadingValue>(false)
